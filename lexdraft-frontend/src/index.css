@@ -1,0 +1,29 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+
+.ql-container {
+  min-height: 420px;
+  font-size: 14px;
+}
+.ql-editor {
+  line-height: 1.65;
+}
+
+/* ===== BLOG (Markdown) ===== */
+.blog-article p {
+  text-align: justify;
+  text-justify: inter-word;
+}
+
+.blog-article ul,
+.blog-article ol {
+  padding-left: 1.25rem;
+}
+
+.blog-article li {
+  text-align: justify;
+}
+
+.blog-article h2,
+.blog-article h3 {
+  scroll-margin-top: 100px; /* bom pra SEO + âncoras */
+}

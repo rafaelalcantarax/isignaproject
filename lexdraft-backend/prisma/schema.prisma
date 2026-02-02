@@ -1,0 +1,190 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                    String             @id @default(uuid())
+  email                 String             @unique
+  password              String?
+  name                  String
+  createdAt             DateTime           @default(now())
+  asaasCustomerId       String?
+  credits               Int                @default(0)
+  plan                  String             @default("FREE")
+  subscriptionId        String?
+  updatedAt             DateTime           @updatedAt
+  lastCreditedPaymentId String?
+  emailVerified         Boolean            @default(false)
+  howFound              String?
+  phone                 String?            @unique
+  phoneVerified         Boolean            @default(false)
+  confirmed             Boolean            @default(false)
+  confirmedAt           DateTime?
+  cpfCnpj               String             @unique
+  oneOffCredits         Int                @default(0)
+  planCredits           Int                @default(0)
+  planCreditsResetAt    DateTime?
+  contracts             Contract[]
+  templates             UserTemplate[]
+  verificationCodes     VerificationCode[]
+}
+
+model UserTemplate {
+  id             String   @id @default(uuid())
+  userId         String
+  title          String
+  content        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  requiredFields Json?    @map("required_fields")
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_templates")
+}
+
+model BillingCreditLog {
+  id        String   @id @default(uuid())
+  paymentId String   @unique
+  userId    String
+  type      String
+  credits   Int
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model ContractSigner {
+  id                   String       @id @default(uuid()) @map("id")
+  contract_id          String       @map("contract_id")
+  nome                 String?      @map("nome")
+  cpf                  String?      @map("cpf")
+  telefone             String?      @map("telefone")
+  email                String?      @map("email")
+  tipo                 String?      @map("tipo")
+  sign_url             String?      @map("sign_url")
+  token_assinatura     String?      @map("token_assinatura")
+  whatsapp_token       String?      @map("whatsapp_token")
+  whatsapp_token_exp   DateTime?    @map("whatsapp_token_exp")
+  signed_at            DateTime?    @map("signed_at")
+  created_at           DateTime     @default(now()) @map("created_at")
+  signBrowser          String?      @map("sign_browser")
+  signIp               String?      @map("sign_ip")
+  signHash             String?      @map("sign_hash")
+  assinatura_navegador String?      @map("assinatura_navegador")
+  assinatura_texto     String?      @map("assinatura_texto")
+  email_token          String?
+  email_token_exp      DateTime?
+  status               SignerStatus @default(PENDING) @map("status")
+  contract             Contract     @relation(fields: [contract_id], references: [id])
+
+  @@map("contract_signers")
+}
+
+model SignatureLog {
+  id          String   @id @default(uuid())
+  contract_id String
+  signer_id   String?
+  action      String
+  details     String?
+  created_at  DateTime @default(now())
+
+  @@map("signature_log")
+}
+
+model VerificationCode {
+  id        String           @id @default(uuid())
+  userId    String
+  tipo      VerificationType
+  code      String
+  expiresAt DateTime
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, tipo])
+  @@map("verification_codes")
+}
+
+model TemplateFieldDetection {
+  id         String   @id @default(uuid())
+  userId     String
+  templateId String?
+  hash       String
+  label      String
+  suggestion String
+  detected   String?
+  confidence Float?
+  snippet    String?
+  approved   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([hash])
+}
+
+model BlogPost {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug          String    @unique
+  title         String
+  description   String?
+  contentMd     String    @map("content_md")
+  coverImageUrl String?   @map("cover_image_url")
+  keywords      String?
+  status        String    @default("DRAFT")
+  publishedAt   DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, publishedAt(sort: Desc)], map: "idx_blog_posts_status_published_at")
+  @@map("blog_posts")
+}
+
+model Contract {
+  id               String           @id @default(uuid())
+  title            String
+  content          String
+  userId           String?
+  signerName       String?
+  signerEmail      String?
+  signerPhone      String?
+  emailToken       String?
+  emailTokenExp    DateTime?
+  emailVerified    Boolean          @default(false)
+  whatsappToken    String?
+  whatsappTokenExp DateTime?
+  whatsappVerified Boolean          @default(false)
+  signedAt         DateTime?
+  ipAddress        String?
+  userAgent        String?
+  location         String?
+  documentHash     String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  pdfPath          String?
+  status           ContractStatus   @default(PENDING)
+  pdf_updated_at   DateTime?
+  pdf_url          String?
+  user             User?            @relation(fields: [userId], references: [id])
+  signers          ContractSigner[]
+}
+
+enum VerificationType {
+  EMAIL
+  WHATSAPP
+}
+
+enum ContractStatus {
+  DRAFT
+  PENDING
+  SIGNED
+}
+
+enum SignerStatus {
+  PENDING
+  SIGNED
+}
